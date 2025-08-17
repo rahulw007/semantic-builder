@@ -1,0 +1,388 @@
+.sql-preview-card {
+  margin: 16px 0;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+}
+
+.sql-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16px 24px;
+  background: #f5f5f5;
+  border-bottom: 1px solid #e0e0e0;
+
+  mat-card-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    font-size: 16px;
+    font-weight: 500;
+    color: #333;
+
+    mat-icon {
+      color: #666;
+    }
+  }
+
+  .header-actions {
+    display: flex;
+    gap: 4px;
+  }
+}
+
+.sql-content {
+  padding: 0;
+  position: relative;
+}
+
+.sql-editor-container {
+  position: relative;
+  background: #fafafa;
+  border: 1px solid #e0e0e0;
+  border-radius: 4px;
+  margin: 16px 24px;
+  overflow: hidden;
+}
+
+.sql-code {
+  margin: 0;
+  padding: 16px 16px 16px 60px;
+  font-family: 'Courier New', 'Monaco', 'Menlo', monospace;
+  font-size: 13px;
+  line-height: 1.5;
+  color: #333;
+  background: #fafafa;
+  overflow-x: auto;
+  white-space: pre-wrap;
+  min-height: 100px;
+  max-height: 400px;
+  overflow-y: auto;
+
+  // SQL syntax highlighting
+  :deep(.sql-keyword) {
+    color: #0066cc;
+    font-weight: 600;
+    text-transform: uppercase;
+  }
+
+  :deep(.sql-string) {
+    color: #008000;
+  }
+
+  :deep(.sql-number) {
+    color: #ff6600;
+  }
+
+  :deep(.sql-comment) {
+    color: #999;
+    font-style: italic;
+  }
+}
+
+.line-numbers {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 50px;
+  background: #f0f0f0;
+  border-right: 1px solid #e0e0e0;
+  padding: 16px 8px;
+  font-family: 'Courier New', 'Monaco', 'Menlo', monospace;
+  font-size: 12px;
+  line-height: 1.5;
+  color: #666;
+  text-align: right;
+  user-select: none;
+
+  .line-number {
+    height: 19.5px; // Match line height of code
+  }
+}
+
+.sql-metadata {
+  margin: 0 24px 16px;
+  padding: 12px;
+  background: #e3f2fd;
+  border: 1px solid #bbdefb;
+  border-radius: 4px;
+
+  .metadata-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+    font-weight: 500;
+    color: #1976d2;
+
+    mat-icon {
+      font-size: 18px;
+      width: 18px;
+      height: 18px;
+    }
+  }
+
+  .explanation-text {
+    margin: 0;
+    font-size: 14px;
+    line-height: 1.4;
+    color: #333;
+  }
+}
+
+.sql-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 24px;
+  background: #fafafa;
+  border-top: 1px solid #e0e0e0;
+
+  .execute-button {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .action-spacer {
+    flex: 1;
+  }
+
+  .validation-status {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+
+    .valid-icon {
+      color: #4caf50;
+    }
+
+    .invalid-icon {
+      color: #f44336;
+    }
+
+    .status-text {
+      font-weight: 500;
+    }
+  }
+}
+
+.validation-errors {
+  margin: 0 24px 16px;
+  padding: 12px;
+  background: #ffebee;
+  border: 1px solid #ffcdd2;
+  border-radius: 4px;
+
+  .error-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+    font-weight: 500;
+    color: #d32f2f;
+
+    mat-icon {
+      font-size: 18px;
+      width: 18px;
+      height: 18px;
+    }
+  }
+
+  .error-list {
+    margin: 0;
+    padding-left: 20px;
+    color: #d32f2f;
+
+    li {
+      margin-bottom: 4px;
+      font-size: 13px;
+    }
+  }
+}
+
+.validation-warnings {
+  margin: 0 24px 16px;
+  padding: 12px;
+  background: #fff3e0;
+  border: 1px solid #ffcc02;
+  border-radius: 4px;
+
+  .warning-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+    font-weight: 500;
+    color: #f57c00;
+
+    mat-icon {
+      font-size: 18px;
+      width: 18px;
+      height: 18px;
+    }
+  }
+
+  .warning-list {
+    margin: 0;
+    padding-left: 20px;
+    color: #f57c00;
+
+    li {
+      margin-bottom: 4px;
+      font-size: 13px;
+    }
+  }
+}
+
+// Responsive design
+@media (max-width: 768px) {
+  .sql-header {
+    padding: 12px 16px;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+
+    .header-actions {
+      align-self: flex-end;
+    }
+  }
+
+  .sql-content {
+    .sql-editor-container {
+      margin: 12px 16px;
+    }
+
+    .sql-metadata {
+      margin: 0 16px 12px;
+    }
+  }
+
+  .sql-actions {
+    padding: 12px 16px;
+    flex-wrap: wrap;
+    gap: 8px;
+
+    .execute-button {
+      order: -1;
+      width: 100%;
+      justify-content: center;
+    }
+  }
+
+  .validation-errors,
+  .validation-warnings {
+    margin: 0 16px 12px;
+  }
+
+  .sql-code {
+    padding-left: 50px;
+    font-size: 12px;
+  }
+
+  .line-numbers {
+    width: 40px;
+    padding: 16px 6px;
+    font-size: 11px;
+  }
+}
+
+// Dark theme support
+@media (prefers-color-scheme: dark) {
+  .sql-preview-card {
+    background: #424242;
+    color: #e0e0e0;
+  }
+
+  .sql-header {
+    background: #303030;
+    border-bottom-color: #616161;
+
+    mat-card-title {
+      color: #e0e0e0;
+
+      mat-icon {
+        color: #bdbdbd;
+      }
+    }
+  }
+
+  .sql-editor-container {
+    background: #303030;
+    border-color: #616161;
+  }
+
+  .sql-code {
+    background: #303030;
+    color: #e0e0e0;
+
+    :deep(.sql-keyword) {
+      color: #64b5f6;
+    }
+
+    :deep(.sql-string) {
+      color: #81c784;
+    }
+
+    :deep(.sql-number) {
+      color: #ffb74d;
+    }
+
+    :deep(.sql-comment) {
+      color: #bdbdbd;
+    }
+  }
+
+  .line-numbers {
+    background: #424242;
+    border-right-color: #616161;
+    color: #bdbdbd;
+  }
+
+  .sql-metadata {
+    background: #1e3a8a;
+    border-color: #3b82f6;
+    color: #e0e0e0;
+
+    .metadata-header {
+      color: #60a5fa;
+    }
+
+    .explanation-text {
+      color: #e0e0e0;
+    }
+  }
+
+  .sql-actions {
+    background: #303030;
+    border-top-color: #616161;
+  }
+
+  .validation-errors {
+    background: #4a1a1a;
+    border-color: #d32f2f;
+
+    .error-header {
+      color: #ef5350;
+    }
+
+    .error-list {
+      color: #ef5350;
+    }
+  }
+
+  .validation-warnings {
+    background: #4a3a1a;
+    border-color: #f57c00;
+
+    .warning-header {
+      color: #ffb74d;
+    }
+
+    .warning-list {
+      color: #ffb74d;
+    }
+  }
+}

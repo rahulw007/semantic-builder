@@ -1,0 +1,222 @@
+<form [formGroup]="dimensionForm" class="dimension-form">
+  <mat-card class="form-card">
+    <mat-card-header>
+      <mat-card-title>
+        <mat-icon>view_column</mat-icon>
+        Dimension Definition
+      </mat-card-title>
+      <mat-card-subtitle>Define a new dimension or edit an existing one</mat-card-subtitle>
+    </mat-card-header>
+
+    <mat-card-content>
+      <div class="form-row">
+        <!-- Dimension Name -->
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>Dimension Name</mat-label>
+          <input matInput formControlName="name" placeholder="e.g., Customer Region">
+          <mat-error *ngIf="dimensionForm.get('name')?.hasError('required')">
+            Dimension name is required
+          </mat-error>
+          <mat-error *ngIf="dimensionForm.get('name')?.hasError('minlength')">
+            Dimension name must be at least 2 characters
+          </mat-error>
+        </mat-form-field>
+      </div>
+
+      <div class="form-row">
+        <!-- Description -->
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>Description</mat-label>
+          <textarea 
+            matInput 
+            formControlName="description" 
+            rows="3"
+            placeholder="Describe what this dimension represents and how it should be used for grouping data">
+          </textarea>
+          <mat-hint>
+            <button mat-button type="button" (click)="generateDescription()" 
+                    [disabled]="!dimensionForm.get('sourceTable')?.value || !dimensionForm.get('sourceColumn')?.value">
+              <mat-icon>auto_fix_high</mat-icon>
+              Generate Description
+            </button>
+          </mat-hint>
+          <mat-error *ngIf="dimensionForm.get('description')?.hasError('required')">
+            Description is required
+          </mat-error>
+          <mat-error *ngIf="dimensionForm.get('description')?.hasError('minlength')">
+            Description must be at least 10 characters
+          </mat-error>
+        </mat-form-field>
+      </div>
+
+      <div class="form-row">
+        <!-- Data Type -->
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>Data Type</mat-label>
+          <mat-select formControlName="dataType">
+            <mat-option *ngFor="let type of dataTypes" [value]="type">
+              <mat-icon>text_fields</mat-icon>
+              {{ type | titlecase }}
+            </mat-option>
+          </mat-select>
+          <mat-hint>Select the data type that best represents this dimension's values</mat-hint>
+        </mat-form-field>
+      </div>
+
+      <mat-divider></mat-divider>
+
+      <!-- Source Configuration -->
+      <div class="form-section">
+        <h3>Source Configuration</h3>
+        <p class="section-description">Specify which table and column this dimension maps to</p>
+        
+        <div class="form-row two-columns">
+          <!-- Source Table -->
+          <mat-form-field appearance="outline">
+            <mat-label>Source Table</mat-label>
+            <mat-select formControlName="sourceTable">
+              <mat-option *ngFor="let table of availableTables" [value]="table.name">
+                <div class="table-option">
+                  <strong>{{ table.name }}</strong>
+                  <small>{{ table.schema }}.{{ table.database }}</small>
+                </div>
+              </mat-option>
+            </mat-select>
+            <mat-error *ngIf="dimensionForm.get('sourceTable')?.hasError('required')">
+              Source table is required
+            </mat-error>
+          </mat-form-field>
+
+          <!-- Source Column -->
+          <mat-form-field appearance="outline">
+            <mat-label>Source Column</mat-label>
+            <mat-select formControlName="sourceColumn" [disabled]="!selectedTable">
+              <mat-optgroup label="Recommended Columns" *ngIf="getRecommendedColumns().length > 0">
+                <mat-option *ngFor="let column of getRecommendedColumns()" [value]="column.name">
+                  <div class="column-option recommended">
+                    <mat-icon>{{ getColumnTypeIcon(column) }}</mat-icon>
+                    <div class="column-info">
+                      <strong>{{ column.name }}</strong>
+                      <small>{{ column.dataType | titlecase }}{{ column.nullable ? ' (nullable)' : '' }}</small>
+                    </div>
+                    <mat-icon class="recommended-icon">star</mat-icon>
+                  </div>
+                </mat-option>
+              </mat-optgroup>
+              
+              <mat-optgroup label="All Columns">
+                <mat-option *ngFor="let column of availableColumns" [value]="column.name">
+                  <div class="column-option">
+                    <mat-icon>{{ getColumnTypeIcon(column) }}</mat-icon>
+                    <div class="column-info">
+                      <strong>{{ column.name }}</strong>
+                      <small>{{ column.dataType | titlecase }}{{ column.nullable ? ' (nullable)' : '' }}</small>
+                    </div>
+                  </div>
+                </mat-option>
+              </mat-optgroup>
+            </mat-select>
+            <mat-hint *ngIf="!selectedTable">Select a table first</mat-hint>
+            <mat-hint *ngIf="selectedTable && getRecommendedColumns().length > 0">
+              ⭐ Recommended columns are highlighted
+            </mat-hint>
+            <mat-error *ngIf="dimensionForm.get('sourceColumn')?.hasError('required')">
+              Source column is required
+            </mat-error>
+          </mat-form-field>
+        </div>
+
+        <!-- Table Info -->
+        <div class="table-info" *ngIf="selectedTable">
+          <mat-card appearance="outlined">
+            <mat-card-content>
+              <h4>
+                <mat-icon>table_chart</mat-icon>
+                {{ selectedTable.name }}
+              </h4>
+              <p><strong>Schema:</strong> {{ selectedTable.schema }}</p>
+              <p><strong>Database:</strong> {{ selectedTable.database }}</p>
+              <p><strong>Columns:</strong> {{ selectedTable.columns.length }}</p>
+              <p><strong>Relationships:</strong> {{ selectedTable.relationships.length }}</p>
+            </mat-card-content>
+          </mat-card>
+        </div>
+      </div>
+
+      <mat-divider></mat-divider>
+
+      <!-- Hierarchy Configuration -->
+      <div class="form-section">
+        <h3>Hierarchy Configuration</h3>
+        <p class="section-description">Set the hierarchy level for drill-down capabilities (0 = top level)</p>
+        
+        <div class="hierarchy-slider">
+          <mat-form-field appearance="outline" class="hierarchy-input">
+            <mat-label>Hierarchy Level</mat-label>
+            <input matInput type="number" formControlName="hierarchyLevel" min="0" max="10">
+            <mat-hint>0 = Top level, higher numbers = deeper levels</mat-hint>
+          </mat-form-field>
+          
+          <div class="hierarchy-visual">
+            <span>Level: {{ dimensionForm.get('hierarchyLevel')?.value || 0 }}</span>
+          </div>
+        </div>
+
+        <div class="hierarchy-examples">
+          <h4>Hierarchy Examples:</h4>
+          <ul>
+            <li><strong>Level 0:</strong> Country, Year</li>
+            <li><strong>Level 1:</strong> State/Region, Quarter</li>
+            <li><strong>Level 2:</strong> City, Month</li>
+            <li><strong>Level 3:</strong> Postal Code, Day</li>
+          </ul>
+        </div>
+      </div>
+    </mat-card-content>
+
+    <!-- Form Validation -->
+    <mat-card-content *ngIf="formErrors.length > 0">
+      <mat-divider></mat-divider>
+      
+      <div class="validation-section">
+        <h4>Form Errors</h4>
+        <div class="validation-errors">
+          <mat-icon color="warn">error</mat-icon>
+          <ul>
+            <li *ngFor="let error of formErrors">{{ error }}</li>
+          </ul>
+        </div>
+      </div>
+    </mat-card-content>
+
+    <!-- Success state -->
+    <mat-card-content *ngIf="formErrors.length === 0 && dimensionForm.valid && dimensionForm.dirty">
+      <mat-divider></mat-divider>
+      
+      <div class="validation-section">
+        <div class="validation-success">
+          <mat-icon color="primary">check_circle</mat-icon>
+          <span>Dimension definition is valid</span>
+        </div>
+      </div>
+    </mat-card-content>
+
+    <mat-card-actions>
+      <button 
+        mat-raised-button 
+        color="primary" 
+        [disabled]="!isFormValid"
+        (click)="onSave()">
+        <mat-icon>save</mat-icon>
+        Save Dimension
+      </button>
+      
+      <button 
+        mat-button 
+        (click)="onReset()">
+        <mat-icon>refresh</mat-icon>
+        Reset
+      </button>
+    </mat-card-actions>
+  </mat-card>
+</form>

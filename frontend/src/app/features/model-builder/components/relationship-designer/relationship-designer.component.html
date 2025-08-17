@@ -1,0 +1,202 @@
+<div class="relationship-designer">
+  <mat-card class="designer-card">
+    <mat-card-header>
+      <mat-card-title>
+        <mat-icon>account_tree</mat-icon>
+        Relationship Designer
+      </mat-card-title>
+      <mat-card-subtitle>Visually design relationships between tables with drag-and-drop</mat-card-subtitle>
+    </mat-card-header>
+
+    <!-- Toolbar -->
+    <mat-card-content class="toolbar">
+      <div class="toolbar-section">
+        <h4>Add Tables</h4>
+        <mat-form-field appearance="outline" class="table-selector">
+          <mat-label>Select Table</mat-label>
+          <mat-select #tableSelect>
+            <mat-option *ngFor="let table of availableTables" [value]="table">
+              {{ table.name }} ({{ table.schema }})
+            </mat-option>
+          </mat-select>
+        </mat-form-field>
+        <button 
+          mat-raised-button 
+          color="primary"
+          [disabled]="!tableSelect.value"
+          (click)="addTableToDesigner(tableSelect.value); tableSelect.value = null">
+          <mat-icon>add</mat-icon>
+          Add Table
+        </button>
+      </div>
+
+      <div class="toolbar-section">
+        <h4>Actions</h4>
+        <button 
+          mat-raised-button 
+          color="accent"
+          [disabled]="nodes.length < 2 || isConnecting"
+          (click)="startConnectionMode()"
+          matTooltip="Click to start connecting tables">
+          <mat-icon>link</mat-icon>
+          Connect Tables
+        </button>
+
+        <button 
+          mat-raised-button 
+          color="primary"
+          [disabled]="nodes.length < 2"
+          (click)="createRelationship()"
+          matTooltip="Auto-create relationship between selected tables">
+          <mat-icon>auto_awesome</mat-icon>
+          Smart Connect
+        </button>
+        
+        <button 
+          mat-button
+          (click)="autoLayout()"
+          [disabled]="nodes.length === 0"
+          matTooltip="Auto-arrange tables">
+          <mat-icon>auto_fix_high</mat-icon>
+          Auto Layout
+        </button>
+        
+        <button 
+          mat-button
+          color="warn"
+          (click)="clearDesigner()"
+          [disabled]="nodes.length === 0"
+          matTooltip="Clear all tables and relationships">
+          <mat-icon>clear</mat-icon>
+          Clear All
+        </button>
+      </div>
+
+      <!-- Connection Mode Controls -->
+      <div class="toolbar-section" *ngIf="isConnecting">
+        <h4>Connection Mode</h4>
+        <div class="connection-status">
+          <mat-icon>link</mat-icon>
+          <span *ngIf="!connectionStart">Click on a table to start connection</span>
+          <span *ngIf="connectionStart">Click on target table to complete connection</span>
+        </div>
+        <button 
+          mat-button 
+          color="warn"
+          (click)="cancelConnectionMode()">
+          <mat-icon>cancel</mat-icon>
+          Cancel
+        </button>
+      </div>
+
+      <div class="toolbar-section" *ngIf="selectedNode || selectedEdge">
+        <h4>Selection</h4>
+        <div *ngIf="selectedNode" class="selection-info">
+          <span class="selection-label">
+            <mat-icon>table_chart</mat-icon>
+            {{ selectedNode.table.name }}
+          </span>
+          <button 
+            mat-button 
+            color="warn" 
+            size="small"
+            (click)="removeSelectedNode()"
+            matTooltip="Remove selected table">
+            <mat-icon>delete</mat-icon>
+          </button>
+        </div>
+        
+        <div *ngIf="selectedEdge" class="selection-info">
+          <span class="selection-label">
+            <mat-icon>link</mat-icon>
+            {{ selectedEdge.relationship.sourceTable }} → {{ selectedEdge.relationship.targetTable }}
+          </span>
+          <button 
+            mat-button 
+            color="warn" 
+            size="small"
+            (click)="removeSelectedEdge()"
+            matTooltip="Remove selected relationship">
+            <mat-icon>delete</mat-icon>
+          </button>
+        </div>
+      </div>
+    </mat-card-content>
+
+    <!-- Canvas Container -->
+    <mat-card-content class="canvas-container" #designerContainer>
+      <canvas 
+        #canvas 
+        class="designer-canvas"
+        width="800" 
+        height="600">
+        Your browser does not support the HTML5 canvas element.
+      </canvas>
+      
+      <!-- Instructions overlay -->
+      <div class="instructions" *ngIf="nodes.length === 0">
+        <div class="instructions-content">
+          <mat-icon>info</mat-icon>
+          <h3>Get Started</h3>
+          <p>Add tables from the dropdown above to start designing relationships</p>
+          <ul>
+            <li>Drag tables to reposition them</li>
+            <li>Click on tables or relationships to select them</li>
+            <li>Use the toolbar to create relationships and manage the layout</li>
+          </ul>
+        </div>
+      </div>
+    </mat-card-content>
+
+    <!-- Legend -->
+    <mat-card-content class="legend" *ngIf="nodes.length > 0">
+      <h4>Legend</h4>
+      <div class="legend-items">
+        <div class="legend-item">
+          <div class="legend-color" style="background-color: #4caf50;"></div>
+          <span>String columns</span>
+        </div>
+        <div class="legend-item">
+          <div class="legend-color" style="background-color: #ff9800;"></div>
+          <span>Numeric columns</span>
+        </div>
+        <div class="legend-item">
+          <div class="legend-color" style="background-color: #9c27b0;"></div>
+          <span>Boolean columns</span>
+        </div>
+        <div class="legend-item">
+          <div class="legend-color" style="background-color: #2196f3;"></div>
+          <span>Date/Time columns</span>
+        </div>
+        <div class="legend-item">
+          <div class="legend-color" style="background-color: #757575;"></div>
+          <span>Other types</span>
+        </div>
+      </div>
+    </mat-card-content>
+
+    <!-- Relationship Summary -->
+    <mat-card-content class="relationship-summary" *ngIf="edges.length > 0">
+      <h4>Relationships ({{ edges.length }})</h4>
+      <div class="relationship-list">
+        <div 
+          *ngFor="let edge of edges" 
+          class="relationship-item"
+          [class.selected]="edge.selected"
+          (click)="selectEdge(edge)">
+          <div class="relationship-info">
+            <strong>{{ edge.relationship.sourceTable }}</strong>
+            <mat-icon class="relationship-arrow">arrow_forward</mat-icon>
+            <strong>{{ edge.relationship.targetTable }}</strong>
+          </div>
+          <div class="relationship-details">
+            <span class="relationship-type">{{ edge.relationship.type.replace('_', ' ') | titlecase }}</span>
+            <span class="join-keys">
+              {{ edge.relationship.joinKeys.length }} join key(s)
+            </span>
+          </div>
+        </div>
+      </div>
+    </mat-card-content>
+  </mat-card>
+</div>

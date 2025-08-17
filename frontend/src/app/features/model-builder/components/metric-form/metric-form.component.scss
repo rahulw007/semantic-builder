@@ -1,0 +1,195 @@
+.metric-form {
+  .form-card {
+    max-width: 800px;
+    margin: 0 auto;
+
+    mat-card-header {
+      mat-card-title {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 20px;
+      }
+    }
+
+    mat-card-content {
+      padding: 24px;
+    }
+
+    .form-row {
+      margin-bottom: 16px;
+
+      &.two-columns {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 16px;
+
+        @media (max-width: 768px) {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      .full-width {
+        width: 100%;
+      }
+    }
+
+    .form-section {
+      margin: 24px 0;
+
+      h3 {
+        margin: 0 0 8px 0;
+        font-size: 16px;
+        font-weight: 500;
+        color: rgba(0, 0, 0, 0.87);
+      }
+
+      .section-description {
+        margin: 0 0 16px 0;
+        font-size: 14px;
+        color: rgba(0, 0, 0, 0.6);
+      }
+
+      .chips-container {
+        margin-top: 12px;
+
+        mat-chip-listbox {
+          mat-chip-option {
+            margin: 4px;
+          }
+        }
+      }
+    }
+
+    .validation-section {
+      margin-top: 16px;
+
+      h4 {
+        margin: 0 0 12px 0;
+        font-size: 14px;
+        font-weight: 500;
+        color: rgba(0, 0, 0, 0.87);
+      }
+
+      .validation-loading {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        color: rgba(0, 0, 0, 0.6);
+        font-size: 14px;
+      }
+
+      .validation-errors {
+        display: flex;
+        align-items: flex-start;
+        gap: 12px;
+        color: #f44336;
+        font-size: 14px;
+
+        ul {
+          margin: 4px 0 0 0;
+          padding-left: 16px;
+        }
+
+        li {
+          margin-bottom: 4px;
+        }
+      }
+
+      .validation-success {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        color: #4caf50;
+        font-size: 14px;
+      }
+    }
+
+    mat-card-actions {
+      padding: 16px 24px;
+      display: flex;
+      gap: 12px;
+    }
+  }
+}
+
+// Enhanced formula tools
+.formula-tools {
+  margin-top: 16px;
+  padding: 16px;
+  background-color: #f8f9fa;
+  border-radius: 8px;
+  border: 1px solid #e9ecef;
+
+  .tool-section {
+    margin-bottom: 16px;
+
+    &:last-child {
+      margin-bottom: 0;
+    }
+
+    h4 {
+      margin: 0 0 8px 0;
+      font-size: 14px;
+      font-weight: 500;
+      color: rgba(0, 0, 0, 0.87);
+    }
+  }
+
+  .function-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+
+    button {
+      min-width: 60px;
+      font-size: 12px;
+    }
+  }
+
+  .table-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+
+    button {
+      font-size: 12px;
+      text-transform: none;
+    }
+  }
+}
+
+// Real-time validation indicators
+:host ::ng-deep {
+  .mat-form-field {
+    &.ng-valid.ng-touched {
+      .mat-mdc-form-field-focus-overlay {
+        background-color: rgba(76, 175, 80, 0.12);
+      }
+    }
+
+    &.ng-invalid.ng-touched {
+      .mat-mdc-form-field-focus-overlay {
+        background-color: rgba(244, 67, 54, 0.12);
+      }
+    }
+  }
+
+  // Enhanced chip styling
+  .mat-mdc-chip-listbox {
+    .mat-mdc-chip-option {
+      &.mdc-evolution-chip--selected {
+        background-color: #e3f2fd;
+        color: #1976d2;
+      }
+    }
+  }
+
+  // Autocomplete option styling
+  .dimension-description {
+    display: block;
+    font-size: 12px;
+    color: rgba(0, 0, 0, 0.6);
+    margin-top: 2px;
+  }
+}

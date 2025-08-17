@@ -1,0 +1,306 @@
+<div class="model-preview">
+  <mat-card class="preview-card">
+    <mat-card-header>
+      <mat-card-title>
+        <mat-icon>preview</mat-icon>
+        Model Preview
+      </mat-card-title>
+      <mat-card-subtitle>Real-time preview of your model definition</mat-card-subtitle>
+    </mat-card-header>
+
+    <!-- Loading State -->
+    <mat-card-content *ngIf="isGeneratingPreview" class="loading-content">
+      <div class="loading-indicator">
+        <mat-spinner diameter="40"></mat-spinner>
+        <p>Generating preview...</p>
+      </div>
+    </mat-card-content>
+
+    <!-- No Data State -->
+    <mat-card-content *ngIf="!hasPreviewData && !isGeneratingPreview" class="no-data-content">
+      <div class="no-data-indicator">
+        <mat-icon>visibility_off</mat-icon>
+        <h3>No Preview Available</h3>
+        <p>Start building a metric or dimension to see a preview</p>
+      </div>
+    </mat-card-content>
+
+    <!-- Preview Content -->
+    <mat-card-content *ngIf="hasPreviewData && !isGeneratingPreview">
+      <div class="preview-actions">
+        <button mat-button (click)="refreshPreview()">
+          <mat-icon>refresh</mat-icon>
+          Refresh
+        </button>
+      </div>
+
+      <mat-tab-group [(selectedIndex)]="selectedTabIndex" (selectedTabChange)="onTabChange($event.index)">
+        
+        <!-- SQL Preview Tab -->
+        <mat-tab label="Generated SQL">
+          <div class="tab-content">
+            <div class="sql-preview" *ngIf="previewData.sql">
+              <div class="sql-header">
+                <h4>Generated SQL Query</h4>
+                <button mat-button (click)="copySQL()">
+                  <mat-icon>content_copy</mat-icon>
+                  Copy SQL
+                </button>
+              </div>
+              
+              <div class="sql-content">
+                <pre><code>{{ previewData.sql }}</code></pre>
+              </div>
+            </div>
+            
+            <div class="no-sql" *ngIf="!previewData.sql">
+              <mat-icon>code_off</mat-icon>
+              <p>No SQL generated yet. Complete the form to see the generated query.</p>
+            </div>
+          </div>
+        </mat-tab>
+
+        <!-- Sample Results Tab -->
+        <mat-tab label="Sample Results">
+          <div class="tab-content">
+            <div class="results-preview" *ngIf="previewData.sampleResults && previewData.sampleResults.length > 0">
+              <div class="results-header">
+                <h4>Sample Data ({{ previewData.sampleResults.length }} rows)</h4>
+                <button mat-button (click)="exportResults()">
+                  <mat-icon>download</mat-icon>
+                  Export
+                </button>
+              </div>
+              
+              <div class="results-table">
+                <table>
+                  <thead>
+                    <tr>
+                      <th *ngFor="let key of getObjectKeys(previewData.sampleResults[0])">
+                        {{ key | titlecase }}
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr *ngFor="let row of previewData.sampleResults">
+                      <td *ngFor="let key of getObjectKeys(row)">
+                        {{ formatValue(row[key]) }}
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+              
+              <div class="results-note">
+                <mat-icon>info</mat-icon>
+                <span>This is sample data for preview purposes. Actual results may vary.</span>
+              </div>
+            </div>
+            
+            <div class="no-results" *ngIf="!previewData.sampleResults || previewData.sampleResults.length === 0">
+              <mat-icon>table_view</mat-icon>
+              <p>No sample results available. Complete the form to see sample data.</p>
+            </div>
+          </div>
+        </mat-tab>
+
+        <!-- Validation Tab -->
+        <mat-tab label="Validation">
+          <div class="tab-content">
+            <div class="validation-content" *ngIf="previewData.validationStatus">
+              
+              <!-- Validation Status -->
+              <div class="validation-status">
+                <div class="status-header">
+                  <mat-icon [color]="validationStatusColor">{{ validationStatusIcon }}</mat-icon>
+                  <h4>
+                    <span *ngIf="previewData.validationStatus.isValid">Valid</span>
+                    <span *ngIf="!previewData.validationStatus.isValid">Invalid</span>
+                    Definition
+                  </h4>
+                </div>
+                
+                <p class="status-description">
+                  <span *ngIf="previewData.validationStatus.isValid">Your model definition is valid and ready to use.</span>
+                  <span *ngIf="!previewData.validationStatus.isValid">There are issues with your model definition that need to be resolved.</span>
+                </p>
+              </div>
+
+              <mat-divider></mat-divider>
+
+              <!-- Errors -->
+              <div class="validation-errors" *ngIf="hasValidationErrors()">
+                <h4>
+                  <mat-icon color="warn">error</mat-icon>
+                  Errors ({{ getValidationErrorCount() }})
+                </h4>
+                <mat-expansion-panel>
+                  <mat-expansion-panel-header>
+                    <mat-panel-title>View Error Details</mat-panel-title>
+                  </mat-expansion-panel-header>
+                  <ul class="error-list">
+                    <li *ngFor="let error of getValidationErrors()">
+                      <mat-icon>error_outline</mat-icon>
+                      {{ error }}
+                    </li>
+                  </ul>
+                </mat-expansion-panel>
+              </div>
+
+              <!-- Warnings -->
+              <div class="validation-warnings" *ngIf="hasValidationWarnings()">
+                <h4>
+                  <mat-icon color="accent">warning</mat-icon>
+                  Warnings ({{ getValidationWarningCount() }})
+                </h4>
+                <mat-expansion-panel>
+                  <mat-expansion-panel-header>
+                    <mat-panel-title>View Warning Details</mat-panel-title>
+                  </mat-expansion-panel-header>
+                  <ul class="warning-list">
+                    <li *ngFor="let warning of getValidationWarnings()">
+                      <mat-icon>warning_amber</mat-icon>
+                      {{ warning }}
+                    </li>
+                  </ul>
+                </mat-expansion-panel>
+              </div>
+
+              <!-- Success State -->
+              <div class="validation-success" *ngIf="isValidationSuccessful()">
+                <div class="success-content">
+                  <mat-icon color="primary">check_circle</mat-icon>
+                  <div>
+                    <h4>All Checks Passed</h4>
+                    <p>Your model definition meets all validation requirements.</p>
+                  </div>
+                </div>
+                
+                <!-- Best Practices -->
+                <div class="best-practices" *ngIf="followsBestPractices()">
+                  <h4>
+                    <mat-icon>thumb_up</mat-icon>
+                    Best Practices Followed
+                  </h4>
+                  <mat-chip-listbox>
+                    <mat-chip-option>Complete Documentation</mat-chip-option>
+                    <mat-chip-option>Proper Naming</mat-chip-option>
+                    <mat-chip-option>Valid Formula</mat-chip-option>
+                    <mat-chip-option>Appropriate Data Types</mat-chip-option>
+                  </mat-chip-listbox>
+                </div>
+              </div>
+            </div>
+            
+            <div class="no-validation" *ngIf="!previewData.validationStatus">
+              <mat-icon>rule</mat-icon>
+              <p>No validation results available. Complete the form to see validation status.</p>
+            </div>
+          </div>
+        </mat-tab>
+
+        <!-- Model Summary Tab -->
+        <mat-tab label="Summary">
+          <div class="tab-content">
+            <div class="model-summary">
+              
+              <!-- Metric Summary -->
+              <div class="summary-section" *ngIf="metric">
+                <h4>
+                  <mat-icon>functions</mat-icon>
+                  Metric Summary
+                </h4>
+                
+                <div class="summary-grid">
+                  <div class="summary-item">
+                    <label>Name:</label>
+                    <span>{{ getMetricName() }}</span>
+                  </div>
+                  
+                  <div class="summary-item">
+                    <label>Data Type:</label>
+                    <span>{{ getMetricDataType() }}</span>
+                  </div>
+                  
+                  <div class="summary-item">
+                    <label>Owner:</label>
+                    <span>{{ getMetricOwner() }}</span>
+                  </div>
+                  
+                  <div class="summary-item">
+                    <label>Dimensions:</label>
+                    <span>{{ getMetricDimensionCount() }} dimension(s)</span>
+                  </div>
+                  
+                  <div class="summary-item full-width">
+                    <label>Description:</label>
+                    <span>{{ getMetricDescription() }}</span>
+                  </div>
+                  
+                  <div class="summary-item full-width">
+                    <label>Formula:</label>
+                    <code>{{ getMetricFormula() }}</code>
+                  </div>
+                </div>
+
+                <!-- Tags -->
+                <div class="tags-section" *ngIf="hasMetricTags()">
+                  <label>Tags:</label>
+                  <mat-chip-listbox>
+                    <mat-chip-option *ngFor="let tag of getMetricTags()">{{ tag }}</mat-chip-option>
+                  </mat-chip-listbox>
+                </div>
+              </div>
+
+              <!-- Dimension Summary -->
+              <div class="summary-section" *ngIf="dimension">
+                <h4>
+                  <mat-icon>view_column</mat-icon>
+                  Dimension Summary
+                </h4>
+                
+                <div class="summary-grid">
+                  <div class="summary-item">
+                    <label>Name:</label>
+                    <span>{{ getDimensionName() }}</span>
+                  </div>
+                  
+                  <div class="summary-item">
+                    <label>Data Type:</label>
+                    <span>{{ getDimensionDataType() }}</span>
+                  </div>
+                  
+                  <div class="summary-item">
+                    <label>Source Table:</label>
+                    <span>{{ getDimensionSourceTable() }}</span>
+                  </div>
+                  
+                  <div class="summary-item">
+                    <label>Source Column:</label>
+                    <span>{{ getDimensionSourceColumn() }}</span>
+                  </div>
+                  
+                  <div class="summary-item">
+                    <label>Hierarchy Level:</label>
+                    <span>{{ getDimensionHierarchyLevel() }}</span>
+                  </div>
+                  
+                  <div class="summary-item full-width">
+                    <label>Description:</label>
+                    <span>{{ getDimensionDescription() }}</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- No Model State -->
+              <div class="no-model" *ngIf="!metric && !dimension">
+                <mat-icon>description</mat-icon>
+                <p>No model selected. Start building a metric or dimension to see the summary.</p>
+              </div>
+            </div>
+          </div>
+        </mat-tab>
+      </mat-tab-group>
+    </mat-card-content>
+  </mat-card>
+</div>

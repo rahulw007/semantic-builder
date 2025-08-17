@@ -1,0 +1,253 @@
+<form [formGroup]="metricForm" class="metric-form">
+  <mat-card class="form-card">
+    <mat-card-header>
+      <mat-card-title>
+        <mat-icon>functions</mat-icon>
+        Metric Definition
+      </mat-card-title>
+      <mat-card-subtitle>Define a new metric or edit an existing one</mat-card-subtitle>
+    </mat-card-header>
+
+    <mat-card-content>
+      <div class="form-row">
+        <!-- Metric Name -->
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>Metric Name</mat-label>
+          <input matInput formControlName="name" placeholder="e.g., Total Revenue">
+          <mat-error *ngIf="metricForm.get('name')?.hasError('required')">
+            Metric name is required
+          </mat-error>
+          <mat-error *ngIf="metricForm.get('name')?.hasError('minlength')">
+            Metric name must be at least 2 characters
+          </mat-error>
+        </mat-form-field>
+      </div>
+
+      <div class="form-row">
+        <!-- Description -->
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>Description</mat-label>
+          <textarea 
+            matInput 
+            formControlName="description" 
+            rows="3"
+            placeholder="Describe what this metric measures and how it should be used">
+          </textarea>
+          <mat-error *ngIf="metricForm.get('description')?.hasError('required')">
+            Description is required
+          </mat-error>
+          <mat-error *ngIf="metricForm.get('description')?.hasError('minlength')">
+            Description must be at least 10 characters
+          </mat-error>
+        </mat-form-field>
+      </div>
+
+      <div class="form-row">
+        <!-- Formula -->
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>Formula</mat-label>
+          <textarea 
+            matInput 
+            formControlName="formula" 
+            rows="4"
+            placeholder="e.g., SUM(orders.amount) WHERE orders.status = 'completed'">
+          </textarea>
+          <mat-hint>Use SQL-like syntax. Reference tables and columns directly.</mat-hint>
+          <mat-error *ngIf="metricForm.get('formula')?.hasError('required')">
+            Formula is required
+          </mat-error>
+          <mat-error *ngIf="metricForm.get('formula')?.hasError('unbalancedParentheses')">
+            Formula has unbalanced parentheses
+          </mat-error>
+          <mat-error *ngIf="metricForm.get('formula')?.hasError('potentialSqlInjection')">
+            Formula contains potentially dangerous SQL patterns
+          </mat-error>
+          <mat-error *ngIf="metricForm.get('formula')?.hasError('missingAggregation')">
+            Formula should include an aggregation function (SUM, COUNT, AVG, etc.)
+          </mat-error>
+        </mat-form-field>
+
+        <!-- Formula Builder Tools -->
+        <div class="formula-tools">
+          <div class="tool-section">
+            <h4>Quick Actions</h4>
+            <button mat-button type="button" (click)="generateFormulaFromDescription()" 
+                    [disabled]="!metricForm.get('description')?.value">
+              <mat-icon>auto_fix_high</mat-icon>
+              Generate from Description
+            </button>
+          </div>
+
+          <div class="tool-section">
+            <h4>Aggregation Functions</h4>
+            <div class="function-buttons">
+              <button mat-stroked-button type="button" (click)="insertAggregationFunction('SUM')">SUM</button>
+              <button mat-stroked-button type="button" (click)="insertAggregationFunction('COUNT')">COUNT</button>
+              <button mat-stroked-button type="button" (click)="insertAggregationFunction('AVG')">AVG</button>
+              <button mat-stroked-button type="button" (click)="insertAggregationFunction('MIN')">MIN</button>
+              <button mat-stroked-button type="button" (click)="insertAggregationFunction('MAX')">MAX</button>
+            </div>
+          </div>
+
+          <div class="tool-section" *ngIf="availableTables.length > 0">
+            <h4>Available Tables</h4>
+            <div class="table-buttons">
+              <button mat-stroked-button type="button" 
+                      *ngFor="let table of availableTables.slice(0, 5)"
+                      (click)="insertTableReference(table)">
+                {{ table.name }}
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="form-row two-columns">
+        <!-- Data Type -->
+        <mat-form-field appearance="outline">
+          <mat-label>Data Type</mat-label>
+          <mat-select formControlName="dataType">
+            <mat-option *ngFor="let type of dataTypes" [value]="type">
+              {{ type | titlecase }}
+            </mat-option>
+          </mat-select>
+        </mat-form-field>
+
+        <!-- Owner -->
+        <mat-form-field appearance="outline">
+          <mat-label>Owner</mat-label>
+          <input matInput formControlName="owner" placeholder="e.g., analytics-team">
+          <mat-error *ngIf="metricForm.get('owner')?.hasError('required')">
+            Owner is required
+          </mat-error>
+        </mat-form-field>
+      </div>
+
+      <mat-divider></mat-divider>
+
+      <!-- Dimensions -->
+      <div class="form-section">
+        <h3>Dimensions</h3>
+        <p class="section-description">Select dimensions that can be used to slice this metric</p>
+        
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>Add Dimension</mat-label>
+          <input 
+            matInput 
+            #dimensionInput
+            [matAutocomplete]="dimensionAuto"
+            (keyup.enter)="addDimension(dimensionInput.value); dimensionInput.value = ''">
+          <mat-autocomplete #dimensionAuto="matAutocomplete">
+            <mat-option 
+              *ngFor="let dimension of availableDimensions" 
+              [value]="dimension.name"
+              (onSelectionChange)="addDimension(dimension.name); dimensionInput.value = ''">
+              {{ dimension.name }}
+              <small class="dimension-description">{{ dimension.description }}</small>
+            </mat-option>
+          </mat-autocomplete>
+        </mat-form-field>
+
+        <div class="chips-container" *ngIf="metricForm.get('dimensions')?.value?.length > 0">
+          <mat-chip-listbox>
+            <mat-chip-option 
+              *ngFor="let dimension of metricForm.get('dimensions')?.value"
+              (removed)="removeDimension(dimension)">
+              {{ dimension }}
+              <mat-icon matChipRemove>cancel</mat-icon>
+            </mat-chip-option>
+          </mat-chip-listbox>
+        </div>
+      </div>
+
+      <mat-divider></mat-divider>
+
+      <!-- Tags -->
+      <div class="form-section">
+        <h3>Tags</h3>
+        <p class="section-description">Add tags to help categorize and discover this metric</p>
+        
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>Add Tag</mat-label>
+          <input 
+            matInput 
+            #tagInput
+            (keyup.enter)="addTag(tagInput.value); tagInput.value = ''"
+            placeholder="e.g., revenue, sales, kpi">
+        </mat-form-field>
+
+        <div class="chips-container" *ngIf="metricForm.get('tags')?.value?.length > 0">
+          <mat-chip-listbox>
+            <mat-chip-option 
+              *ngFor="let tag of metricForm.get('tags')?.value"
+              (removed)="removeTag(tag)">
+              {{ tag }}
+              <mat-icon matChipRemove>cancel</mat-icon>
+            </mat-chip-option>
+          </mat-chip-listbox>
+        </div>
+      </div>
+    </mat-card-content>
+
+    <!-- Validation Status -->
+    <mat-card-content *ngIf="isValidating || validationErrors.length > 0 || formErrors.length > 0">
+      <mat-divider></mat-divider>
+      
+      <div class="validation-section">
+        <h4>Validation Status</h4>
+        
+        <!-- Loading validation -->
+        <div *ngIf="isValidating" class="validation-loading">
+          <mat-spinner diameter="20"></mat-spinner>
+          <span>Validating metric...</span>
+        </div>
+
+        <!-- Form errors -->
+        <div *ngIf="formErrors.length > 0" class="validation-errors">
+          <mat-icon color="warn">error</mat-icon>
+          <div>
+            <strong>Form Errors:</strong>
+            <ul>
+              <li *ngFor="let error of formErrors">{{ error }}</li>
+            </ul>
+          </div>
+        </div>
+
+        <!-- Validation errors -->
+        <div *ngIf="validationErrors.length > 0" class="validation-errors">
+          <mat-icon color="warn">error</mat-icon>
+          <div>
+            <strong>Validation Errors:</strong>
+            <ul>
+              <li *ngFor="let error of validationErrors">{{ error }}</li>
+            </ul>
+          </div>
+        </div>
+
+        <!-- Success state -->
+        <div *ngIf="!isValidating && validationErrors.length === 0 && formErrors.length === 0 && metricForm.valid" class="validation-success">
+          <mat-icon color="primary">check_circle</mat-icon>
+          <span>Metric definition is valid</span>
+        </div>
+      </div>
+    </mat-card-content>
+
+    <mat-card-actions>
+      <button 
+        mat-raised-button 
+        color="primary" 
+        [disabled]="!isFormValid || isValidating"
+        (click)="onSave()">
+        <mat-icon>save</mat-icon>
+        Save Metric
+      </button>
+      
+      <button 
+        mat-button 
+        (click)="onReset()">
+        <mat-icon>refresh</mat-icon>
+        Reset
+      </button>
+    </mat-card-actions>
+  </mat-card>
+</form>

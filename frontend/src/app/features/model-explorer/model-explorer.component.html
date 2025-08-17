@@ -1,0 +1,200 @@
+<div class="model-explorer-container">
+  <!-- Search and Filter Section -->
+  <mat-card class="search-card">
+    <mat-card-content>
+      <div class="search-controls">
+        <mat-form-field appearance="outline" class="search-field">
+          <mat-label>Search catalog</mat-label>
+          <input matInput [formControl]="searchControl" placeholder="Search metrics, dimensions, tables...">
+          <mat-icon matSuffix>search</mat-icon>
+        </mat-form-field>
+        
+        <mat-form-field appearance="outline" class="filter-field">
+          <mat-label>Filter by type</mat-label>
+          <mat-select [formControl]="typeFilterControl" multiple>
+            <mat-option value="metric">Metrics</mat-option>
+            <mat-option value="dimension">Dimensions</mat-option>
+            <mat-option value="table">Tables</mat-option>
+          </mat-select>
+        </mat-form-field>
+        
+        <button mat-raised-button color="primary" (click)="refreshCatalog()" [disabled]="loading()">
+          <mat-icon>refresh</mat-icon>
+          Refresh
+        </button>
+      </div>
+    </mat-card-content>
+  </mat-card>
+
+  <div class="explorer-content">
+    <!-- Tree View Section -->
+    <mat-card class="tree-card">
+      <mat-card-header>
+        <mat-card-title>Catalog Structure</mat-card-title>
+        <mat-card-subtitle>{{ filteredTreeData().length }} items found</mat-card-subtitle>
+      </mat-card-header>
+      <mat-card-content>
+        <div *ngIf="loading(); else treeContent" class="loading-container">
+          <mat-spinner diameter="40"></mat-spinner>
+          <p>Loading catalog...</p>
+        </div>
+        <ng-template #treeContent>
+          <mat-tree [dataSource]="dataSource" [treeControl]="treeControl" class="catalog-tree">
+            <mat-tree-node *matTreeNodeDef="let node" matTreeNodePadding>
+              <button mat-icon-button disabled></button>
+              <div class="tree-node-content" (click)="selectNode(node)">
+                <mat-icon [class]="getNodeIconClass(node.type)">{{ getNodeIcon(node.type) }}</mat-icon>
+                <span class="node-name">{{ node.name }}</span>
+                <mat-chip-set *ngIf="hasNodeTags(node)" class="node-tags">
+                  <mat-chip *ngFor="let tag of getNodeTags(node).slice(0, 2)">{{ tag }}</mat-chip>
+                  <mat-chip *ngIf="getNodeTags(node).length > 2">+{{ getNodeTags(node).length - 2 }}</mat-chip>
+                </mat-chip-set>
+              </div>
+            </mat-tree-node>
+
+            <mat-tree-node *matTreeNodeDef="let node; when: hasChild" matTreeNodePadding>
+              <button mat-icon-button matTreeNodeToggle
+                      [attr.aria-label]="'Toggle ' + node.name">
+                <mat-icon class="mat-icon-rtl-mirror">
+                  {{ treeControl.isExpanded(node) ? 'expand_more' : 'chevron_right' }}
+                </mat-icon>
+              </button>
+              <div class="tree-node-content" (click)="selectNode(node)">
+                <mat-icon [class]="getNodeIconClass(node.type)">{{ getNodeIcon(node.type) }}</mat-icon>
+                <span class="node-name">{{ node.name }}</span>
+                <span class="node-count">({{ node.children?.length || 0 }})</span>
+              </div>
+            </mat-tree-node>
+          </mat-tree>
+        </ng-template>
+      </mat-card-content>
+    </mat-card>
+
+    <!-- Details Panel -->
+    <mat-card class="details-card">
+      <mat-card-header>
+        <mat-card-title>
+          <span *ngIf="selectedNode(); else noSelectionTitle">{{ selectedNode()!.name }}</span>
+          <ng-template #noSelectionTitle>Select an item</ng-template>
+        </mat-card-title>
+        <mat-card-subtitle>
+          <span *ngIf="selectedNode(); else noSelectionSubtitle">{{ selectedNode()!.type | titlecase }}</span>
+          <ng-template #noSelectionSubtitle>Choose an item from the catalog to view details</ng-template>
+        </mat-card-subtitle>
+      </mat-card-header>
+      <mat-card-content>
+        <div *ngIf="selectedNode(); else noSelection" class="details-content">
+          <div [ngSwitch]="selectedNode()!.type">
+            <!-- Metric Details -->
+            <div *ngSwitchCase="'metric'" class="metric-details">
+              <div *ngIf="selectedMetric() as metric">
+                <mat-expansion-panel expanded>
+                  <mat-expansion-panel-header>
+                    <mat-panel-title>Basic Information</mat-panel-title>
+                  </mat-expansion-panel-header>
+                  <div class="detail-section">
+                    <p><strong>Description:</strong> {{ metric.description }}</p>
+                    <p><strong>Formula:</strong> <code>{{ metric.formula }}</code></p>
+                    <p><strong>Data Type:</strong> {{ metric.dataType }}</p>
+                    <p><strong>Owner:</strong> {{ metric.owner }}</p>
+                    <div *ngIf="metric.dimensions && metric.dimensions.length">
+                      <p><strong>Dimensions:</strong></p>
+                      <mat-chip-set>
+                        <mat-chip *ngFor="let dim of metric.dimensions">{{ dim }}</mat-chip>
+                      </mat-chip-set>
+                    </div>
+                    <div *ngIf="metric.tags && metric.tags.length">
+                      <p><strong>Tags:</strong></p>
+                      <mat-chip-set>
+                        <mat-chip *ngFor="let tag of metric.tags">{{ tag }}</mat-chip>
+                      </mat-chip-set>
+                    </div>
+                  </div>
+                </mat-expansion-panel>
+              </div>
+            </div>
+
+            <!-- Dimension Details -->
+            <div *ngSwitchCase="'dimension'" class="dimension-details">
+              <div *ngIf="selectedDimension() as dimension">
+                <mat-expansion-panel expanded>
+                  <mat-expansion-panel-header>
+                    <mat-panel-title>Basic Information</mat-panel-title>
+                  </mat-expansion-panel-header>
+                  <div class="detail-section">
+                    <p><strong>Description:</strong> {{ dimension.description }}</p>
+                    <p><strong>Data Type:</strong> {{ dimension.dataType }}</p>
+                    <p><strong>Hierarchy Level:</strong> {{ dimension.hierarchyLevel }}</p>
+                    <p><strong>Source Column:</strong> {{ dimension.sourceColumn.table }}.{{ dimension.sourceColumn.column }}</p>
+                  </div>
+                </mat-expansion-panel>
+              </div>
+            </div>
+
+            <!-- Table Details -->
+            <div *ngSwitchCase="'table'" class="table-details">
+              <div *ngIf="selectedTable() as table">
+                <mat-expansion-panel expanded>
+                  <mat-expansion-panel-header>
+                    <mat-panel-title>Table Information</mat-panel-title>
+                  </mat-expansion-panel-header>
+                  <div class="detail-section">
+                    <p><strong>Database:</strong> {{ table.database }}</p>
+                    <p><strong>Schema:</strong> {{ table.schema }}</p>
+                    <p><strong>Columns:</strong> {{ table.columns?.length || 0 }}</p>
+                    <p><strong>Relationships:</strong> {{ table.relationships?.length || 0 }}</p>
+                  </div>
+                </mat-expansion-panel>
+
+                <mat-expansion-panel *ngIf="table.columns && table.columns.length">
+                  <mat-expansion-panel-header>
+                    <mat-panel-title>Columns ({{ table.columns.length }})</mat-panel-title>
+                  </mat-expansion-panel-header>
+                  <div class="columns-list">
+                    <div *ngFor="let column of table.columns" class="column-item">
+                      <div class="column-header">
+                        <mat-icon class="column-icon">
+                          {{ column.isPrimaryKey ? 'key' : (column.isForeignKey ? 'link' : 'view_column') }}
+                        </mat-icon>
+                        <span class="column-name">{{ column.name }}</span>
+                        <span class="column-type">{{ column.dataType }}</span>
+                        <mat-chip *ngIf="!column.nullable" class="not-null-chip">NOT NULL</mat-chip>
+                      </div>
+                      <p *ngIf="column.description" class="column-description">{{ column.description }}</p>
+                    </div>
+                  </div>
+                </mat-expansion-panel>
+
+                <mat-expansion-panel *ngIf="table.relationships && table.relationships.length">
+                  <mat-expansion-panel-header>
+                    <mat-panel-title>Relationships ({{ table.relationships.length }})</mat-panel-title>
+                  </mat-expansion-panel-header>
+                  <div class="relationships-list">
+                    <div *ngFor="let relationship of table.relationships" class="relationship-item">
+                      <div class="relationship-header">
+                        <mat-icon>{{ getRelationshipIcon(relationship.type) }}</mat-icon>
+                        <span class="relationship-type">{{ relationship.type | titlecase }}</span>
+                        <span class="relationship-target">→ {{ relationship.targetTable }}</span>
+                      </div>
+                      <div class="join-keys">
+                        <div *ngFor="let joinKey of relationship.joinKeys" class="join-key">
+                          <code>{{ joinKey.sourceColumn }} = {{ joinKey.targetColumn }}</code>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </mat-expansion-panel>
+              </div>
+            </div>
+          </div>
+        </div>
+        <ng-template #noSelection>
+          <div class="no-selection">
+            <mat-icon class="no-selection-icon">info</mat-icon>
+            <p>Select an item from the catalog tree to view its details and metadata.</p>
+          </div>
+        </ng-template>
+      </mat-card-content>
+    </mat-card>
+  </div>
+</div>

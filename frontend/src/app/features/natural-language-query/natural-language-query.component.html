@@ -1,0 +1,144 @@
+<div class="query-interface-container">
+  <!-- Header -->
+  <div class="query-header">
+    <h1>Natural Language Query</h1>
+    <p class="header-subtitle">Ask questions about your data in plain English</p>
+    
+    <div class="header-actions">
+      <button 
+        mat-stroked-button 
+        (click)="clearConversation()"
+        matTooltip="Clear conversation">
+        <mat-icon>clear_all</mat-icon>
+        Clear
+      </button>
+    </div>
+  </div>
+
+  <!-- Chat Container -->
+  <div class="chat-container">
+    <!-- Messages -->
+    <div class="messages-container" #messageContainer>
+      <div 
+        *ngFor="let message of messages; trackBy: trackByMessageId"
+        class="message-wrapper"
+        [ngClass]="'message-' + message.role">
+        
+        <!-- User Message -->
+        <div *ngIf="message.role === MessageRole.USER" class="user-message">
+          <div class="message-content">
+            <div class="message-text">{{ message.content }}</div>
+            <div class="message-timestamp">{{ message.timestamp | date:'short' }}</div>
+          </div>
+          <div class="message-avatar">
+            <mat-icon>person</mat-icon>
+          </div>
+        </div>
+
+        <!-- Assistant Message -->
+        <div *ngIf="message.role === MessageRole.ASSISTANT" class="assistant-message">
+          <div class="message-avatar">
+            <mat-icon>smart_toy</mat-icon>
+          </div>
+          <div class="message-content">
+            <div class="message-text">
+              <div [innerHTML]="formatMessageContent(message.content)"></div>
+              
+              <!-- Loading Spinner -->
+              <div *ngIf="message.isLoading" class="loading-indicator">
+                <mat-spinner diameter="20"></mat-spinner>
+                <span>Processing...</span>
+              </div>
+              
+              <!-- SQL Preview -->
+              <app-sql-preview
+                *ngIf="message.sqlPreview"
+                [sql]="message.sqlPreview"
+                [explanation]="message.explanation"
+                [isExecuting]="message.isLoading || false"
+                (execute)="executeQueryFromPreview(message)"
+                (copy)="onSQLCopied()"
+                (save)="onQuerySaved($event, message)"
+                (export)="onSQLExported($event)">
+              </app-sql-preview>
+              
+              <!-- Query Results -->
+              <app-query-results
+                *ngIf="message.queryResult"
+                [queryResult]="message.queryResult"
+                (export)="onResultsExported($event)"
+                (refresh)="onResultsRefresh(message)">
+              </app-query-results>
+              
+              <!-- Error Display -->
+              <div *ngIf="message.error" class="error-section">
+                <mat-icon class="error-icon">error</mat-icon>
+                <div class="error-text">{{ message.error }}</div>
+              </div>
+            </div>
+            <div class="message-timestamp">{{ message.timestamp | date:'short' }}</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Input Area -->
+    <div class="input-area">
+      <mat-card class="input-card">
+        <div class="input-container">
+          <mat-form-field class="query-input-field" appearance="outline">
+            <mat-label>Ask a question about your data...</mat-label>
+            <textarea 
+              matInput
+              #queryInput
+              [formControl]="queryControl"
+              (keydown)="onKeyPress($event)"
+              [matAutocomplete]="auto"
+              placeholder="e.g., Show me total sales by region for the last quarter"
+              rows="2"
+              cdkTextareaAutosize
+              cdkAutosizeMinRows="2"
+              cdkAutosizeMaxRows="4">
+            </textarea>
+            
+            <mat-autocomplete #auto="matAutocomplete">
+              <mat-option 
+                *ngFor="let suggestion of filteredSuggestions" 
+                [value]="suggestion"
+                (onSelectionChange)="onSuggestionSelected(suggestion)">
+                {{ suggestion }}
+              </mat-option>
+            </mat-autocomplete>
+            
+            <mat-hint>Press Enter to send, Shift+Enter for new line</mat-hint>
+          </mat-form-field>
+          
+          <button 
+            mat-fab 
+            color="primary"
+            (click)="onSubmitQuery()"
+            [disabled]="!queryControl.value?.trim() || isLoading"
+            matTooltip="Send query"
+            class="send-button">
+            <mat-icon *ngIf="!isLoading">send</mat-icon>
+            <mat-spinner *ngIf="isLoading" diameter="24"></mat-spinner>
+          </button>
+        </div>
+        
+        <!-- Quick Suggestions -->
+        <div class="quick-suggestions" *ngIf="messages.length <= 1">
+          <div class="suggestions-label">Try these examples:</div>
+          <div class="suggestion-chips">
+            <mat-chip-listbox>
+              <mat-chip-option 
+                *ngFor="let suggestion of getQuickSuggestions()"
+                (click)="onSuggestionSelected(suggestion)">
+                {{ suggestion }}
+              </mat-chip-option>
+            </mat-chip-listbox>
+          </div>
+        </div>
+      </mat-card>
+    </div>
+  </div>
+</div>

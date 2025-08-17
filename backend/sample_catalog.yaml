@@ -1,0 +1,119 @@
+version: "1.0.0"
+metadata:
+  name: "Sample E-commerce Catalog"
+  description: "Semantic catalog for e-commerce analytics"
+  author: "Data Team"
+
+sources:
+  - name: "users"
+    database: "analytics"
+    schema: "public"
+    description: "User information and profiles"
+    columns:
+      - name: "id"
+        data_type: "integer"
+        nullable: false
+        description: "Unique user identifier"
+      - name: "email"
+        data_type: "string"
+        nullable: false
+        description: "User email address"
+      - name: "created_at"
+        data_type: "timestamp"
+        nullable: false
+        description: "Account creation timestamp"
+      - name: "status"
+        data_type: "string"
+        nullable: true
+        description: "User account status"
+
+  - name: "orders"
+    database: "analytics"
+    schema: "public"
+    description: "Order transactions"
+    columns:
+      - name: "id"
+        data_type: "integer"
+        nullable: false
+        description: "Unique order identifier"
+      - name: "user_id"
+        data_type: "integer"
+        nullable: false
+        description: "Reference to user"
+      - name: "total_amount"
+        data_type: "float"
+        nullable: false
+        description: "Order total amount"
+      - name: "order_date"
+        data_type: "date"
+        nullable: false
+        description: "Date order was placed"
+      - name: "status"
+        data_type: "string"
+        nullable: false
+        description: "Order status"
+
+dimensions:
+  - name: "user_id"
+    description: "User identifier dimension"
+    data_type: "integer"
+    source_table: "analytics.public.users"
+    source_column: "id"
+    hierarchy_level: 0
+    tags: ["user", "identifier"]
+
+  - name: "user_email"
+    description: "User email dimension"
+    data_type: "string"
+    source_table: "analytics.public.users"
+    source_column: "email"
+    hierarchy_level: 1
+    tags: ["user", "contact"]
+
+  - name: "order_date"
+    description: "Order date dimension"
+    data_type: "date"
+    source_table: "analytics.public.orders"
+    source_column: "order_date"
+    hierarchy_level: 0
+    tags: ["time", "date"]
+
+metrics:
+  - name: "total_revenue"
+    description: "Total revenue from all orders"
+    formula: "SUM(orders.total_amount)"
+    data_type: "float"
+    owner: "Finance Team"
+    dimensions: ["order_date", "user_id"]
+    tags: ["revenue", "financial"]
+    business_context: "Key metric for tracking business performance"
+    calculation_notes: "Includes all completed orders"
+
+  - name: "user_count"
+    description: "Total number of users"
+    formula: "COUNT(DISTINCT users.id)"
+    data_type: "integer"
+    owner: "Growth Team"
+    dimensions: ["user_email"]
+    tags: ["users", "growth"]
+    business_context: "Tracks user base growth"
+    calculation_notes: "Counts unique user accounts"
+
+  - name: "average_order_value"
+    description: "Average value per order"
+    formula: "AVG(orders.total_amount)"
+    data_type: "float"
+    owner: "Analytics Team"
+    dimensions: ["order_date", "user_id"]
+    tags: ["revenue", "orders"]
+    business_context: "Measures customer spending behavior"
+    calculation_notes: "Calculated across all order statuses"
+
+relationships:
+  - type: "one_to_many"
+    source_table: "analytics.public.users"
+    target_table: "analytics.public.orders"
+    join_keys:
+      - source_column: "id"
+        target_column: "user_id"
+    description: "Users can have multiple orders"

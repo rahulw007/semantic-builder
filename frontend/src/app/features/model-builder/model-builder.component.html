@@ -1,0 +1,91 @@
+<div class="model-builder-container">
+  <mat-card class="header-card">
+    <mat-card-header>
+      <mat-card-title>
+        <mat-icon>build</mat-icon>
+        Model Builder
+      </mat-card-title>
+      <mat-card-subtitle>Create and edit semantic models with real-time validation</mat-card-subtitle>
+    </mat-card-header>
+    <mat-card-actions>
+      <button mat-raised-button color="primary" (click)="onNewMetric()">
+        <mat-icon>add</mat-icon>
+        New Metric
+      </button>
+      <button mat-raised-button color="accent" (click)="onNewDimension()">
+        <mat-icon>add</mat-icon>
+        New Dimension
+      </button>
+    </mat-card-actions>
+  </mat-card>
+
+  <div class="content-container" *ngIf="!isLoading">
+    <mat-tab-group 
+      [(selectedIndex)]="selectedTabIndex" 
+      (selectedTabChange)="onTabChange($event.index)"
+      class="builder-tabs">
+      
+      <!-- Metric Builder Tab -->
+      <mat-tab label="Metrics">
+        <ng-template matTabContent>
+          <div class="tab-content">
+            <app-metric-form
+              [metric]="currentMetric"
+              [availableTables]="availableTables"
+              [availableDimensions]="availableDimensions"
+              (metricChange)="onMetricFormChange($event)"
+              (save)="onSaveMetric($event)">
+            </app-metric-form>
+          </div>
+        </ng-template>
+      </mat-tab>
+
+      <!-- Dimension Builder Tab -->
+      <mat-tab label="Dimensions">
+        <ng-template matTabContent>
+          <div class="tab-content">
+            <app-dimension-form
+              [dimension]="currentDimension"
+              [availableTables]="availableTables"
+              (dimensionChange)="onDimensionFormChange($event)">
+            </app-dimension-form>
+          </div>
+        </ng-template>
+      </mat-tab>
+
+      <!-- Relationship Designer Tab -->
+      <mat-tab label="Relationships">
+        <ng-template matTabContent>
+          <div class="tab-content">
+            <app-relationship-designer
+              [tables]="availableTables">
+            </app-relationship-designer>
+          </div>
+        </ng-template>
+      </mat-tab>
+
+      <!-- Model Preview Tab -->
+      <mat-tab label="Preview">
+        <ng-template matTabContent>
+          <div class="tab-content">
+            <app-model-preview
+              [metric]="currentMetric"
+              [dimension]="currentDimension"
+              [tables]="availableTables">
+            </app-model-preview>
+          </div>
+        </ng-template>
+      </mat-tab>
+    </mat-tab-group>
+  </div>
+
+  <!-- Loading State -->
+  <div class="loading-container" *ngIf="isLoading">
+    <mat-card>
+      <mat-card-content class="loading-content">
+        <mat-spinner diameter="50"></mat-spinner>
+        <p>Loading catalog data...</p>
+      </mat-card-content>
+    </mat-card>
+  </div>
+</div>
